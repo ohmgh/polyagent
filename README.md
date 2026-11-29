@@ -1,11 +1,11 @@
-# Polyagent
+<p align="center">
+  <img src="images/delegation_flow.png" alt="Polyagent Multi-Model Orchestration" />
+</p>
 
 Polyagent decides which model does each piece of work in a coding agent session. Instead of
 explaining it in a prompt, you write a profile: a few small tables that say which model and effort
 handles each kind of task at each difficulty. The main agent hands matching work to the subagent
 you chose, instead of doing everything on one model in one growing context.
-
-![Polyagent Delegation Flow](images/delegation_flow.png)
 
 What you get:
 
@@ -86,7 +86,9 @@ would normally keep it with the main agent.
 
 ## Configuration
 
-Everything is configured in `.tsv` files, with one tab between columns.
+The easy way is to ask your agent to create or customize a profile based on your past sessions or
+desired workflow, rather than writing the tables by hand. Everything is configured in `.tsv` files,
+with one tab between columns.
 
 Two profiles are bundled. `software.default` is the default and routes coding work: reviews,
 design, debugging, implementation and test runs. `general.default` is for other knowledge work,
@@ -99,10 +101,10 @@ they gain most from a separate context. Each band names one model per host, and 
 always the last resort, so a model missing from your plan never stops the work: the main agent does
 it instead.
 
-To make your own, copy a bundled profile from the plugin's `skills/polyagent/profiles` directory to
-`~/.polyagent/profiles/CUSTOM_NAME` and edit the copy, or ask your agent to copy it for you. A
-profile for one repository goes in `<repo>/.polyagent/profiles`. When names collide the
-repository's profile wins, then yours, then the bundled one.
+To edit one by hand, copy a bundled profile from the plugin's `skills/polyagent/profiles` directory
+to `~/.polyagent/profiles/CUSTOM_NAME` and edit the copy. A profile for one repository goes in
+`<repo>/.polyagent/profiles`. When names collide the repository's profile wins, then yours, then
+the bundled one.
 
 Bundled profiles are replaced when Polyagent updates, so changes go in a profile of your own.
 
