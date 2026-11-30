@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- fix: clarify Codex plugin short and long descriptions
+- fix: clarify skill routing rules and README documentation
+- feat: skip unavailable candidates before dispatch
+
 ## 1.1.0
 
 - feat: add Antigravity host and plugin packaging
