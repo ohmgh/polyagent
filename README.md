@@ -13,8 +13,9 @@ What you get:
   the same model.
 - Profiles instead of prompts. Plain TSV files, per user or per repository, that you can review and
   share.
-- Fallbacks. A band can list several models in order of preference, and the main agent is always
-  the last resort.
+- Fallbacks. A band can list several models in order of preference, skipping models that are
+  unavailable or out of quota when the host reports it, and the main agent is always the last
+  resort.
 - One profile for every host. The same tables work across supported hosts, and another host is a
   few more rows.
 - Cross-vendor callouts. If you turn them on, a session can hand work to another host's models.
@@ -32,6 +33,25 @@ What you get:
   ```
 
 Polyagent is a plain skill. It runs wherever your host runs, from the terminal or the desktop app.
+
+## Usage
+
+Once installed, routing applies on its own as you work. You can also invoke the skill directly
+using your host's skill syntax, for example:
+
+```text
+$polyagent:polyagent --profile software.default review the configuration parsing
+```
+
+`--profile` picks a profile for this chat without changing your saved default. Leave it out to use
+the default, or pass `--profile off` to turn routing off and get the host's normal behaviour back.
+The request after it is optional.
+
+The profile is loaded once and reused for the rest of the chat. It is reloaded when you invoke the
+skill again or the work moves to another repository, so that is how you pick up an edited profile.
+
+Asking for a subagent outright always gets the task considered for delegation, even if the profile
+would normally keep it with the main agent.
 
 ## Installation
 
@@ -64,25 +84,6 @@ agy plugin install /tmp/polyagent/plugins/polyagent
 ```
 
 Start a new session afterwards so the skill is picked up.
-
-## Usage
-
-Once installed, routing applies on its own as you work. You can also invoke the skill directly
-using your host's skill syntax, for example:
-
-```text
-$polyagent:polyagent --profile software.default review the configuration parsing
-```
-
-`--profile` picks a profile for this chat without changing your saved default. Leave it out to use
-the default, or pass `--profile off` to turn routing off and get the host's normal behaviour back.
-The request after it is optional.
-
-The profile is loaded once and reused for the rest of the chat. It is reloaded when you invoke the
-skill again or the work moves to another repository, so that is how you pick up an edited profile.
-
-Asking for a subagent outright always gets the task considered for delegation, even if the profile
-would normally keep it with the main agent.
 
 ## Configuration
 
