@@ -37,14 +37,16 @@ single candidate. Select again when the task, profile, or session context change
 Scan candidates in order. The root candidate keeps the outcome at root. For a native candidate,
 inspect the active subagent interface. For an external candidate, discover an available
 integration that can perform the task for that host; there is no fixed catalog or required runner.
-Inspect current schemas, descriptions, help, or capability metadata for model, effort, controls,
-and the completion, failure, and cancellation support this task needs. Qualification does not
-authorize installation, authentication, or other setup effects.
+Inspect current schemas, descriptions, help, or capability and status metadata for model, effort,
+availability, controls, and the completion, failure, and cancellation support this task needs.
+Qualification does not authorize installation, authentication, or other setup effects.
 
-Skip a candidate only when its mechanism is missing or documented capabilities exclude its model
-or effort; give a concise reason. An unfamiliar identifier is not proof of rejection. If a capable
-interface accepts arbitrary identifiers without documenting acceptance, dispatch may proceed with
-acceptance marked **unverified**. Never launch an inference probe.
+Skip a candidate only when its mechanism is missing, documented capabilities exclude its model or
+effort, or current host or interface metadata reports it unavailable (such as exhausted quota,
+missing authentication, or a disabled or unentitled model); give a concise reason. An unfamiliar
+identifier is not proof of rejection. If a capable interface accepts arbitrary identifiers without
+documenting acceptance, dispatch may proceed with acceptance marked **unverified**. Never launch an
+inference probe.
 
 Map the candidate and all requested controls without changing model or effort. For fresh children
 under stock Codex contracts prohibiting overrides with full-history forks, map a selected native
