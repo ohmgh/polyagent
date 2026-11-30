@@ -21,8 +21,9 @@ both marketplace catalogs.
 `just eval --host claude --model MODEL`, `just eval --host codex --model MODEL`, or
 `just eval --host antigravity --model MODEL` asks a real model to apply the shipped selection
 procedure and skills rule to the routing cases in `tests/eval` and scores the answers against
-`scripts/profiles.py`. It costs inference, so it is not part of `verify`; run it before a release
-that changes the skill text or the tables.
+`scripts/profiles.py`; pass `--suite bind` for Section 3 binding cases or `--suite all` to run
+both suites. It costs inference, so it is not part of `verify`; run it before a release that
+changes the skill text or the tables.
 
 ## Local install
 

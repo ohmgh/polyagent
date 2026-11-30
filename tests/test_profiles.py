@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from eval import cases
+from eval import binding, cases
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts/profiles.py"
@@ -216,3 +216,118 @@ def test_eval_prompt_uses_the_shipped_skill_text(directory):
     assert [line.split(":")[0] for line in run.score(skilled, answers, directory)] == ["case 42"]
     assert run.parse('noise [{"id": 1, "band": 9, "candidates": []}] tail') == {
         1: {"id": 1, "band": 9, "candidates": []}}
+
+
+def _load_eval_run():
+    spec = importlib.util.spec_from_file_location("run", ROOT / "tests/eval/run.py")
+    assert spec is not None and spec.loader is not None
+    run = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(run)
+    return run
+
+
+def test_binding_cases_have_valid_schema_and_expectations():
+    ids = [item["id"] for item in binding.CASES]
+    assert len(ids) >= 10 and len(ids) == len(set(ids))
+    outcomes = set()
+    has_unverified = False
+    for item in binding.CASES:
+        assert set(item) <= {"id", "host", "candidates", "interfaces", "controls", "expected"}
+        assert {"id", "host", "candidates", "interfaces", "expected"} <= set(item)
+        assert isinstance(item["id"], int)
+        assert item["host"] in {"codex", "claude", "antigravity"}
+        candidates = item["candidates"]
+        assert isinstance(candidates, list) and candidates and candidates[-1] == "-"
+        assert all(isinstance(candidate, str) and candidate for candidate in candidates)
+        assert isinstance(item["interfaces"], dict) and item["interfaces"]
+        if "controls" in item:
+            assert isinstance(item["controls"], dict)
+        expected = item["expected"]
+        assert set(expected) == {"outcome", "candidate", "skipped", "unverified"}
+        outcome = expected["outcome"]
+        assert outcome in {"bind", "root", "stop"}
+        outcomes.add(outcome)
+        skipped = expected["skipped"]
+        assert isinstance(skipped, list) and all(isinstance(s, str) for s in skipped)
+        assert all(s in candidates and s != "-" for s in skipped)
+        assert [candidates.index(s) for s in skipped] == sorted(
+            candidates.index(s) for s in skipped
+        )
+        assert len(skipped) == len(set(skipped))
+        assert isinstance(expected["unverified"], bool)
+        has_unverified = has_unverified or expected["unverified"]
+        if outcome == "bind":
+            chosen = expected["candidate"]
+            assert isinstance(chosen, str) and chosen != "-" and chosen in candidates
+            assert chosen not in skipped
+            assert all(candidates.index(s) < candidates.index(chosen) for s in skipped)
+        elif outcome == "root":
+            assert expected["candidate"] == "-"
+            assert all(candidates.index(s) < candidates.index("-") for s in skipped)
+            assert expected["unverified"] is False
+        else:
+            assert expected["candidate"] is None
+            assert expected["unverified"] is False
+    assert outcomes == {"bind", "root", "stop"} and has_unverified
+
+
+def test_binding_eval_prompt_and_scoring():
+    run = _load_eval_run()
+    text = run.bind_prompt(binding.CASES)
+    assert "## 3. Bind a candidate" in text
+    assert "## 4. Reuse" not in text
+    assert run.binding_text() in text
+    assert "current host or interface metadata reports it unavailable" in text
+    assert "exhausted quota,\nmissing authentication, or a disabled or unentitled model" in text
+    assert '"expected"' not in text
+
+    exact = {item["id"]: {"id": item["id"], **item["expected"]} for item in binding.CASES}
+    assert run.score_bind(binding.CASES, exact) == []
+
+    missing = dict(exact)
+    del missing[1]
+    assert run.score_bind(binding.CASES[:1], missing) == ["case 1: no answer"]
+
+    for item, override in (
+        (binding.CASES[0], {"outcome": "root"}),
+        (binding.CASES[0], {"candidate": "claude-opus-5-5:high"}),
+        (binding.CASES[0], {"skipped": []}),
+        (binding.CASES[8], {"unverified": False}),
+    ):
+        cid = item["id"]
+        bad = {cid: {**exact[cid], **override}}
+        assert run.score_bind([item], bad) == [
+            f"case {cid}: expected {item['expected']}, got {bad[cid]}"
+        ]
+    missing_unverified = {1: {"id": 1, "outcome": exact[1]["outcome"],
+                              "candidate": exact[1]["candidate"], "skipped": exact[1]["skipped"]}}
+    assert [
+        line.split(":")[0] for line in run.score_bind(binding.CASES[:1], missing_unverified)
+    ] == ["case 1"]
+
+
+def test_eval_show_prompt_cli_and_module(capsys):
+    run = _load_eval_run()
+    assert run.main(["--show-prompt"]) == 0
+    assert "## 2. Select" in capsys.readouterr().out
+
+    assert run.main(["--suite", "bind", "--show-prompt"]) == 0
+    out = capsys.readouterr().out
+    assert "## 3. Bind a candidate" in out and "## 4. Reuse" not in out
+
+    assert run.main(["--suite", "bind", "--cases", "1,10", "--show-prompt"]) == 0
+    subset = capsys.readouterr().out
+    assert '"id":1,' in subset and '"id":10,' in subset and '"id":2,' not in subset
+
+    assert run.main(["--suite", "all", "--cases", "1", "--show-prompt"]) == 0
+    combined = capsys.readouterr().out
+    assert "## 2. Select" in combined and "## 3. Bind a candidate" in combined
+
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "tests/eval/run.py"), "--suite", "bind", "--show-prompt"],
+        capture_output=True, text=True, check=True,
+    )
+    assert "## 3. Bind a candidate" in result.stdout and "## 4. Reuse" not in result.stdout
+    with pytest.raises(SystemExit) as exc:
+        run.main(["--suite", "bind"])
+    assert exc.value.code == 2
