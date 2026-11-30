@@ -36,8 +36,8 @@ Polyagent is a plain skill. It runs wherever your host runs, from the terminal o
 
 ## Usage
 
-Routing applies on its own as you work. You can also invoke the skill directly using your host's
-skill syntax, for example:
+Routing applies on its own as you work. You can also invoke the skill directly using
+[your host's skill syntax](#installation), for example in Codex:
 
 ```text
 $polyagent:polyagent --profile software.default review the configuration parsing
@@ -50,8 +50,8 @@ The request after it is optional.
 The profile is loaded once and reused for the rest of the chat. It is reloaded when you invoke the
 skill again or the work moves to another repository, so that is how you pick up an edited profile.
 
-Asking for a subagent outright always gets the task considered for delegation, even if the profile
-would normally keep it with the main agent.
+Asking for a subagent outright bypasses only the profile's `directive`. Task matching and route
+bands (including `-` routes and bands that keep work with the main agent) still apply.
 
 ## Installation
 
@@ -127,13 +127,13 @@ files.
 
 ### Profile options
 
-`profile.tsv` holds the settings for the profile as a whole.
+`profile.tsv` holds the settings for the profile as a whole, listing all three keys in order.
 
 | key | value |
 |---|---|
 | directive | A sentence telling the main agent which work to keep for itself, or `-` for none. Ignored when you ask for delegation explicitly. |
 | callouts | Other host names whose models this session may hand work to, comma-separated without spaces, or `-` for none. |
-| reuse_agents | `on`, the default, lets a follow-up task go back to an idle subagent that already has the context. `off` starts a new subagent each time. |
+| reuse_agents | `on` (the bundled setting) lets a follow-up task go back to an idle subagent that already has the context. `off` starts a new subagent each time. |
 
 ```tsv
 key	value
@@ -158,8 +158,8 @@ eyes, such as an independent review, still gets a new subagent.
 | description | A short statement of scope. |
 | skills | Skills the task must load, in order, comma-separated without spaces, or `-` for none. |
 
-`action`, `deliverable` and `route` use lowercase letters and digits, with single hyphens between
-words, as in `root-cause`.
+`action`, `deliverable`, `route` and `skills` names use lowercase letters and digits, with single
+hyphens between words, as in `root-cause`.
 
 ```tsv
 action	deliverable	route	description	skills
@@ -215,11 +215,13 @@ rows, so one file serves every host:
 | 1 to 4 | The main agent | The main agent |
 | 5 to 6 | `gpt-6.2-sol:low` | `sonnet:medium` |
 | 7 to 8 | `gpt-6.2-sol:medium` | `sonnet:high` |
-| 9 | `gpt-6.2-astra:low`, then the main agent | `opus:high`, then the main agent |
-| 10 | `gpt-6.2-astra:medium`, then the main agent | `opus:xhigh`, then the main agent |
+| 9 | `gpt-6.2-astra:low` | `opus:high` |
+| 10 | `gpt-6.2-astra:medium` | `opus:xhigh` |
+
+Every delegated band ends with the main agent as the last candidate.
 
 Name another host in `callouts`, as in `callouts	claude` in a Codex profile, and that host's rows
-for the same band follow your own. The work then leaves your host and runs on the other vendor's
+for that difficulty follow your own. The work then leaves your host and runs on the other vendor's
 model:
 
 | Difficulty | In Codex with `callouts	claude` | In Claude Code with `callouts	codex` |
@@ -227,8 +229,8 @@ model:
 | 1 to 4 | The main agent | The main agent |
 | 5 to 6 | `gpt-6.2-sol:low`, then Claude's `sonnet:medium` | `sonnet:medium`, then Codex's `gpt-6.2-sol:low` |
 | 7 to 8 | `gpt-6.2-sol:medium`, then Claude's `sonnet:high` | `sonnet:high`, then Codex's `gpt-6.2-sol:medium` |
-| 9 | `gpt-6.2-astra:low`, then Claude's `opus:high`, then the main agent | `opus:high`, then Codex's `gpt-6.2-astra:low`, then the main agent |
-| 10 | `gpt-6.2-astra:medium`, then Claude's `opus:xhigh`, then the main agent | `opus:xhigh`, then Codex's `gpt-6.2-astra:medium`, then the main agent |
+| 9 | `gpt-6.2-astra:low`, then Claude's `opus:high` | `opus:high`, then Codex's `gpt-6.2-astra:low` |
+| 10 | `gpt-6.2-astra:medium`, then Claude's `opus:xhigh` | `opus:xhigh`, then Codex's `gpt-6.2-astra:medium` |
 
 Bands the main agent keeps for itself stay with it; callouts only extend bands that already name a
 model. The bundled profiles name no callouts, so they stay within one host until you opt in. Naming

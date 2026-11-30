@@ -19,18 +19,20 @@ your host's rows, using the tool's identifiers to match either `model` or `model
 includes Codex's "Available model overrides" even when `model` is a string without an enum, Claude
 Code's Agent model values, and Antigravity's `swarm` model list. It says nothing about other hosts.
 
-1. Among the `routes.tsv` rows for your host and the task's route, take the first band whose
-   difficulty is at least the task's difficulty. Its rows, in order, are the candidates. Drop a row
-   whose model (or `model-effort`) an advertised set lacks; without an advertised set, keep every
-   row. A `-` row means the root and ends the list.
-2. If your role is `root`, your band is not `-`, and `callouts` names other hosts, repeat step 1
-   for each named host in order and append its rows as external candidates tagged with that host.
+1. Look up the `routes.tsv` rows for your host and the task's route; stop and report if there are
+   none. Otherwise take the first band whose difficulty is at least the task's difficulty. Its rows,
+   in order, are the candidates. Drop a row whose model (or `model-effort`) an advertised set
+   lacks; without an advertised set, keep every row. A `-` row means the root and ends the list.
+2. If your role is `root`, your band has no `-` row, and `callouts` names other hosts, repeat
+   step 1 for each other named host with rows for the route and append its non-`-` rows as
+   external candidates tagged with that host.
 3. The root is the last candidate.
 
 A model and effort the user requests replaces steps 1 and 2 with that single candidate, and the
-root still follows it. A request for another host's model needs that host in `callouts`; otherwise
-stop and report. Authorized inheritance of the native parent's model and effort is likewise a
-single candidate. Select again when the task, profile, or session context changes.
+root still follows it. A request for another host's model requires the `root` role and that host in
+`callouts`; otherwise stop and report. Authorized inheritance of the native parent's model and
+effort is likewise a single candidate. Select again when the task, profile, or session context
+changes.
 
 ## 3. Bind a candidate
 
@@ -74,7 +76,7 @@ steering an execution already in progress remain part of that execution.
 
 When `on`, prefer a child whose current host state confirms it is idle, whose prior execution
 state is unambiguous, and whose new task naturally continues its previous work. Its retained
-instructions and context must remain compatible with the new task, including required skills,
+instructions and context must remain compatible with the new task, including loaded skills,
 ownership, and authority. Work requiring fresh or independent context uses a fresh child.
 
 The binding must preserve the selected host, model, effort, and requested controls. Known requested
@@ -83,9 +85,11 @@ settings disqualify reuse. For inherited candidates, establish compatibility wit
 parent's model and effort. If compatibility is unknown or the host cannot reliably continue and
 track another execution, use a fresh child with the same bound candidate. In Antigravity, check
 `swarm` `status` for a `waiting` worker with the same bound model and continue it on the board
-without switching its model (`action: "model"`) or killing it. Do not change candidate order or
-settings, wait for a busy child, or interrupt one to make reuse possible. Resolve or report an
-unresolved prior dispatch for this outcome rather than replacing it, including on later turns.
+without switching its model (`action: "model"`) or killing it.
+
+Do not change candidate order or settings, wait for a busy child, or interrupt one to make reuse
+possible. Resolve or report an unresolved prior dispatch for this outcome rather than replacing it,
+including on later turns.
 
 For CLI callouts, track the persisted conversation ID separately from each process handle. Resume
 that exact ID only after the previous invocation has terminated, with the same working directory,
@@ -97,7 +101,7 @@ not establish completion.
 
 Write one child message for only the child-owned outcome; make fresh-child messages self-contained.
 For continuations, supply new or changed inputs and instructions using compatible retained context.
-Include required-skill instructions, constraints, completion criteria, and return format. Require
+Include loaded skill instructions, constraints, completion criteria, and return format. Require
 concise conclusions, decisive evidence, and open issues; for changes, also behavior, files,
 verification, and risks. Tell every child not to spawn agents unless the user explicitly authorizes
 nested delegation. Give concurrent writers separate ownership and require them to preserve other
@@ -115,13 +119,16 @@ software.default → Implement native routing
 
 The first line names the profile and a short label for the outcome. The last line starts with
 `band`: the selected band's difficulty, or `requested` or `inherited`. An external candidate shows
-its host, as in `claude opus: high`. List skills by name, or `none`. When the call has a title
-field the host displays, such as the `description` of Claude Code's Agent tool, also set it to the
-label followed by the model and effort. Launch or continue once with the child message and mapped settings. Do not
-announce skipped candidates. A returned execution handle means `started`, an explicit rejection
-`rejected`, and an indeterminate result `ambiguous`. Report failures with the requested candidate
-and diagnostic. Rejection, exception, ambiguity, or timeout must not trigger automatic retry, fresh
-replacement, or rerouting.
+its host, as in `claude opus: high`, and an inherited candidate uses `inherit` in place of
+`model: effort`. List skills by name, or `none`. When the call has a title field the host
+displays, such as the `description` of Claude Code's Agent tool, also set it to the label
+followed by the model and effort (or `inherit` in place of them when inherited). Do not print
+the announcement block for skipped candidates.
+
+Launch or continue once with the child message and mapped settings. A returned execution handle
+means `started`, an explicit rejection `rejected`, and an indeterminate result `ambiguous`. Report
+failures with the requested candidate and diagnostic. Rejection, exception, ambiguity, or timeout
+must not trigger automatic retry, fresh replacement, or rerouting.
 
 After dispatch, state the child-owned outcome and root-owned remainder before other work. Track the
 execution handle, receive completion or failure for this execution rather than an earlier task on
