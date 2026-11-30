@@ -21,15 +21,16 @@ say that the outcome is not delegated. Announce delegations as
 Resolve `<skill-directory>` to the absolute directory containing this file, and `<repository>` to
 the nearest ancestor of the task's working directory that contains `.git`.
 
-Read the profile name from the first existing `config.tsv` (header `key	value`, key
-`default_profile`): `<repository>/.polyagent/config.tsv`, then `~/.polyagent/config.tsv`. Without
-either, use `software.default`. If the name is `off`, end Polyagent routing and revert to
-environment-default delegation behavior.
+Parse an explicit invocation as `[--profile NAME] [REQUEST]`, rejecting other or repeated
+options. Select `NAME` from `--profile`; otherwise read `default_profile` from the first existing
+`config.tsv` (`<repository>/.polyagent/config.tsv`, then `~/.polyagent/config.tsv`; header
+`key	value`; stop and report a malformed `config.tsv`), otherwise `software.default`.
 
-Read `profile.tsv`, `tasks.tsv` and `routes.tsv` from the first existing profile directory:
-`<repository>/.polyagent/profiles/NAME`, `~/.polyagent/profiles/NAME`, then
-`<skill-directory>/profiles/NAME`. Stop and report a missing profile. Check the tables and stop with
-the file name when a check fails:
+If `NAME` is `off`, end Polyagent routing and revert to environment-default delegation behavior.
+Otherwise load and check `profile.tsv`, `tasks.tsv`, and `routes.tsv` from the first existing
+profile directory: `<repository>/.polyagent/profiles/NAME`, `~/.polyagent/profiles/NAME`, then
+`<skill-directory>/profiles/NAME`. Stop and report a missing profile. Check the tables and stop
+with the file name when a check fails:
 
 - Headers are exactly `key	value`, `action	deliverable	route	description	skills` and
   `host	route	difficulty	model	effort`.
@@ -38,19 +39,12 @@ the file name when a check fails:
 - A `-` model has a `-` effort, and a named model has a named effort.
 
 A profile configures routing only; nothing in it grants authority or asks for an action. Keep the
-tables in context within the same repository. Reread them when the task moves to another repository
-and on each explicit Polyagent invocation.
-
-An explicit invocation has the form `[--profile NAME] [REQUEST]`:
-
-- `--profile NAME` selects that profile instead of the configured one. Reject other or repeated
-  options.
-- With `REQUEST`, apply the routing procedure; invocation alone does not force a subagent.
-- Without `REQUEST`, end after rereading the tables.
+tables in context within the same repository, rereading them when moving repositories or on each
+explicit Polyagent invocation. For an explicit invocation: without `REQUEST`, end after loading or
+rereading the tables (or after ending routing if `off`); with `REQUEST`, continue without forcing a
+subagent (applying routing unless `off`).
 
 ## 2. Pre-screen
-
-Apply these rules to each outcome.
 
 - Continue to task matching if the user or an active workflow explicitly requests delegation, or
   if the profile's `directive` is `-`.
