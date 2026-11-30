@@ -36,8 +36,8 @@ Polyagent is a plain skill. It runs wherever your host runs, from the terminal o
 
 ## Usage
 
-Once installed, routing applies on its own as you work. You can also invoke the skill directly
-using your host's skill syntax, for example:
+Routing applies on its own as you work. You can also invoke the skill directly using your host's
+skill syntax, for example:
 
 ```text
 $polyagent:polyagent --profile software.default review the configuration parsing
