@@ -30,6 +30,7 @@ def plugin_files(version: str, marker: str = "A") -> dict[str, bytes]:
     """The plugin tree that a source commit and its candidate share."""
     manifest = json.dumps({"name": "polyagent", "version": version}).encode() + b"\n"
     files = {
+        "rules/AGENTS.md": b"# Polyagent routing\n",
         "skills/polyagent/SKILL.md": f"# Polyagent {marker}\n".encode(),
         "skills/polyagent/references/delegation.md": b"delegate\n",
         "skills/polyagent/agents/openai.yaml": b"interface: {}\n",

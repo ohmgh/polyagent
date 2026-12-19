@@ -163,7 +163,7 @@ def test_antigravity_validate_install_update_disable_remove_and_reinstall(packag
         assert report["manifest"] == ".antigravity-plugin/plugin.json"
         assert report["name"] == "polyagent"
         assert report["components"] == {
-            "agents": 0, "hooks": 0, "mcpServers": 0, "rules": 0, "sidecars": 0, "skills": 1,
+            "agents": 0, "hooks": 0, "mcpServers": 0, "rules": 1, "sidecars": 0, "skills": 1,
         }
         assert all(item["severity"] not in ("error", "warning") for item in report["findings"])
 

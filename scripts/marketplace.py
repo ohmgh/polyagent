@@ -30,6 +30,7 @@ REQUIRED = {
     f"{PLUGIN}/.claude-plugin/plugin.json",
     f"{PLUGIN}/.antigravity-plugin/plugin.json",
     f"{PLUGIN}/LICENSE",
+    f"{PLUGIN}/rules/AGENTS.md",
     f"{SKILL}/SKILL.md",
     f"{SKILL}/agents/openai.yaml",
     f"{SKILL}/references/delegation.md",

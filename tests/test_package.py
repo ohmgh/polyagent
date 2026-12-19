@@ -30,7 +30,7 @@ def test_source_and_package_contain_only_polyagent(packaged):
     assert_bundled_resources(plugin)
     assert {path.relative_to(plugin).as_posix() for path in plugin.rglob("*") if path.is_file()} == {
         ".codex-plugin/plugin.json", ".claude-plugin/plugin.json",
-        ".antigravity-plugin/plugin.json", "LICENSE",
+        ".antigravity-plugin/plugin.json", "LICENSE", "rules/AGENTS.md",
         "skills/polyagent/SKILL.md", "skills/polyagent/agents/openai.yaml",
         "skills/polyagent/references/delegation.md",
         *(f"skills/polyagent/profiles/{profile}/{table}" for profile in PROFILES for table in TABLES),
