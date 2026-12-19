@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0
+
+- fix: keep Antigravity plugin rule concise and generic
+- feat: add Antigravity plugin rule for ambient routing
+
 ## 1.2.0
 
 - fix: clarify Codex plugin short and long descriptions
