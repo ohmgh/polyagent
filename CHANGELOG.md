@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1
+
+- fix: tighten post-compaction reread, root fallback, and single-writer rules
+- fix: make dispatch and announcement rules host-agnostic
+- fix: separate Antigravity tool dispatch from visible routing replies
+
 ## 1.3.0
 
 - fix: keep Antigravity plugin rule concise and generic
