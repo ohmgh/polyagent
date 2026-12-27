@@ -39,10 +39,10 @@ with the file name when a check fails:
 - A `-` model has a `-` effort, and a named model has a named effort.
 
 A profile configures routing only; nothing in it grants authority or asks for an action. Keep the
-tables in context within the same repository, rereading them when moving repositories or on each
-explicit Polyagent invocation. For an explicit invocation: without `REQUEST`, end after loading or
-rereading the tables (or after ending routing if `off`); with `REQUEST`, continue without forcing a
-subagent (applying routing unless `off`).
+tables in context within the same repository, rereading them when no longer in context, moving
+repositories, or on each explicit Polyagent invocation. For an explicit invocation: without
+`REQUEST`, end after loading or rereading the tables (or after ending routing if `off`); with
+`REQUEST`, continue without forcing a subagent (applying routing unless `off`).
 
 ## 2. Pre-screen
 
@@ -69,5 +69,5 @@ outcome one owner.
   outcome. If any required or added skill is missing, conflicting, or inapplicable, stop and
   report the issue.
   - If the task's route is `-`, the root performs the outcome.
-  - Otherwise, read [delegation](references/delegation.md) once and follow it in order for each
-    such outcome.
+  - Otherwise, read [delegation](references/delegation.md) once (rereading when no longer in
+    context) and follow it in order for each such outcome.
