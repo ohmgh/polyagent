@@ -11,10 +11,11 @@ communication.
 An outcome is one independently useful result of the request. Apply routing to each outcome before
 performing it, including outcomes of follow-up requests.
 
-Make every routing decision visible to the user. When routing keeps an outcome at the root, briefly
-state the routing reason before performing it; if the user explicitly requested delegation, also
-say that the outcome is not delegated. Announce delegations as
-[delegation](references/delegation.md) describes.
+Make every routing decision visible to the user, never only in reasoning. When routing keeps an
+outcome at the root, briefly state the routing reason before performing it (in Antigravity, keep
+tool-calling responses free of visible text and state it in the next visible reply); if the user
+explicitly requested delegation, also say that the outcome is not delegated. Announce delegations
+as [delegation](references/delegation.md) describes.
 
 ## 1. Profile
 

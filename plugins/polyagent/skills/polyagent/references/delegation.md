@@ -84,8 +84,8 @@ settings plus documented continuation behavior can establish compatibility; cont
 settings disqualify reuse. For inherited candidates, establish compatibility with the current
 parent's model and effort. If compatibility is unknown or the host cannot reliably continue and
 track another execution, use a fresh child with the same bound candidate. In Antigravity, check
-`swarm` `status` for a `waiting` worker with the same bound model and continue it on the board
-without switching its model (`action: "model"`) or killing it.
+`swarm` `status` for a `waiting` worker with the same bound model and continue it on the board via
+`post_message` (`@<name>`) without switching its model (`action: "model"`) or killing it.
 
 Do not change candidate order or settings, wait for a busy child, or interrupt one to make reuse
 possible. Resolve or report an unresolved prior dispatch for this outcome rather than replacing it,
@@ -103,12 +103,12 @@ Write one child message for only the child-owned outcome; make fresh-child messa
 For continuations, supply new or changed inputs and instructions using compatible retained context.
 Include loaded skill instructions, constraints, completion criteria, and return format. Require
 concise conclusions, decisive evidence, and open issues; for changes, also behavior, files,
-verification, and risks. Tell every child not to spawn agents unless the user explicitly authorizes
-nested delegation. Give concurrent writers separate ownership and require them to preserve other
-edits.
+verification, and risks. In Antigravity, instruct swarm workers to `@`-mention their caller
+(`@coordinator` from root) when posting their result. Tell every child not to spawn agents unless
+the user explicitly authorizes nested delegation. Give concurrent writers separate ownership and
+require them to preserve other edits.
 
-Immediately before the actual native or external call, write this announcement as visible text in
-the same message as the call, never only in reasoning:
+For each dispatched outcome, write this announcement as visible text, never only in reasoning:
 
 ```text
 software.default → Implement native routing
@@ -125,12 +125,22 @@ displays, such as the `description` of Claude Code's Agent tool, also set it to 
 followed by the model and effort (or `inherit` in place of them when inherited). Do not print
 the announcement block for skipped candidates.
 
-Launch or continue once with the child message and mapped settings. A returned execution handle
-means `started`, an explicit rejection `rejected`, and an indeterminate result `ambiguous`. Report
-failures with the requested candidate and diagnostic. Rejection, exception, ambiguity, or timeout
-must not trigger automatic retry, fresh replacement, or rerouting.
+In Codex and Claude Code, write the announcement immediately before the dispatch call in the same
+message (without post-dispatch status before the call), launch or continue once with the child
+message and mapped settings, and state the child-owned outcome and root-owned remainder after
+dispatch before other work. In Antigravity, keep tool-calling responses free of visible text so
+generation never terminates before emitting the tool call: launch or continue once in a tool-only
+response (`swarm` `action: "add"`, `post_message`, or an external call), run any other immediate
+tool steps for this turn, and then write the announcement block (and, once started, the
+child-owned outcome and root-owned remainder) in the next visible reply. When waiting on a swarm,
+end that visible reply without calling `swarm_wait`: ending a visible reply already parks on the
+board, whereas `swarm_wait` suppresses visible replies and is only for silent board waits when no
+announcement or user reply is pending.
 
-After dispatch, state the child-owned outcome and root-owned remainder before other work. Track the
-execution handle, receive completion or failure for this execution rather than an earlier task on
-the same child, and verify the result against the task. A started handle does not establish which
-settings actually ran; keep requested model and effort separate from observed settings.
+A returned execution handle means `started`, an explicit rejection `rejected`, and an indeterminate
+result `ambiguous`. Report failures with the requested candidate and diagnostic. Rejection,
+exception, ambiguity, or timeout must not trigger automatic retry, fresh replacement, or rerouting.
+
+Track the execution handle, receive completion or failure for this execution rather than an earlier
+task on the same child, and verify the result against the task. A started handle does not establish
+which settings actually ran; keep requested model and effort separate from observed settings.

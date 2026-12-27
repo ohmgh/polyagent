@@ -23,7 +23,7 @@ What you get:
   instead of starting a new one. You can turn this off.
 - An optional directive, such as "keep quick tasks, and tasks that depend on this conversation, at
   root", for work the main agent should not bother delegating.
-- No silent decisions. Before each delegation the agent prints what it picked and why:
+- No silent decisions. For each delegation the agent prints what it picked and why:
 
   ```text
   software.default → Implement native routing
