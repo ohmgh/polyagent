@@ -103,10 +103,9 @@ Write one child message for only the child-owned outcome; make fresh-child messa
 For continuations, supply new or changed inputs and instructions using compatible retained context.
 Include loaded skill instructions, constraints, completion criteria, and return format. Require
 concise conclusions, decisive evidence, and open issues; for changes, also behavior, files,
-verification, and risks. In Antigravity, instruct swarm workers to `@`-mention their caller
-(`@coordinator` from root) when posting their result. Tell every child not to spawn agents unless
-the user explicitly authorizes nested delegation. Give concurrent writers separate ownership and
-require them to preserve other edits.
+verification, and risks. Tell every child not to spawn agents unless the user explicitly authorizes
+nested delegation. Give concurrent writers separate ownership and require them to preserve other
+edits.
 
 For each dispatched outcome, write this announcement as visible text, never only in reasoning:
 
@@ -125,17 +124,18 @@ displays, such as the `description` of Claude Code's Agent tool, also set it to 
 followed by the model and effort (or `inherit` in place of them when inherited). Do not print
 the announcement block for skipped candidates.
 
-In Codex and Claude Code, write the announcement immediately before the dispatch call in the same
-message (without post-dispatch status before the call), launch or continue once with the child
-message and mapped settings, and state the child-owned outcome and root-owned remainder after
-dispatch before other work. In Antigravity, keep tool-calling responses free of visible text so
-generation never terminates before emitting the tool call: launch or continue once in a tool-only
-response (`swarm` `action: "add"`, `post_message`, or an external call), run any other immediate
-tool steps for this turn, and then write the announcement block (and, once started, the
-child-owned outcome and root-owned remainder) in the next visible reply. When waiting on a swarm,
-end that visible reply without calling `swarm_wait`: ending a visible reply already parks on the
-board, whereas `swarm_wait` suppresses visible replies and is only for silent board waits when no
-announcement or user reply is pending.
+Launch or continue once with the child message and mapped settings:
+
+- If the call blocks until the child finishes, write only the announcement block in the same
+  message immediately before the call, then state the child-owned outcome and root-owned remainder
+  after it returns before other work. If a combined text-and-tool response ends without running the
+  call, issue the call without visible text and write the announcement in the next visible reply.
+- If the call returns an execution handle while the child runs asynchronously, issue the dispatch
+  (and any other immediate non-waiting tool calls) without visible text first, then write the
+  announcement block—and, once started, the child-owned outcome and root-owned remainder—in the
+  next visible message before any blocking wait. When ending a visible reply already waits on the
+  child, end that reply directly rather than calling a wait tool that suppresses visible output;
+  use silent wait tools only when no announcement or user reply is pending.
 
 A returned execution handle means `started`, an explicit rejection `rejected`, and an indeterminate
 result `ambiguous`. Report failures with the requested candidate and diagnostic. Rejection,
