@@ -36,8 +36,9 @@ changes.
 
 ## 3. Bind a candidate
 
-Scan candidates in order. The root candidate keeps the outcome at root. For a native candidate,
-inspect the active subagent interface. For an external candidate, discover an available
+Scan candidates in order. The root candidate keeps the outcome at the root (ending delegation;
+state the routing reason and any skipped candidates in your next visible reply). For a native
+candidate, inspect the active subagent interface. For an external candidate, discover an available
 integration that can perform the task for that host; there is no fixed catalog or required runner.
 Inspect current schemas, descriptions, help, or capability and status metadata for model, effort,
 availability, controls, and the completion, failure, and cancellation support this task needs.
@@ -59,9 +60,9 @@ self-contained message does not fulfill full history.
 
 In Antigravity, bind native candidates to `swarm` (`action: "add"`) rather than `invoke_subagent`:
 map a selected candidate to `model: "<model>-<effort>"` and leave `model` unset for an inherited
-candidate; set `name`, `brief`, and `workspace` (`"inherit"` for read-only or verification work,
-`"share"` for concurrent writers, or `"branch"` when isolation is requested), leaving `fork` unset
-unless history forking is requested.
+candidate; set `name`, `brief`, and `workspace` (`"inherit"` for read-only, verification, or
+single-writer work, `"share"` for concurrent writers, or `"branch"` when isolation is requested),
+leaving `fork` unset unless history forking is requested.
 
 If mandatory controls, context, or authority cannot be preserved, try another available binding for
 the same candidate. If none works, stop only the affected dispatch before announcement or launch and
@@ -84,8 +85,8 @@ settings plus documented continuation behavior can establish compatibility; cont
 settings disqualify reuse. For inherited candidates, establish compatibility with the current
 parent's model and effort. If compatibility is unknown or the host cannot reliably continue and
 track another execution, use a fresh child with the same bound candidate. In Antigravity, check
-`swarm` `status` for a `waiting` worker with the same bound model and continue it on the board
-without switching its model (`action: "model"`) or killing it.
+`swarm` `status` for a `waiting` worker with the same bound model and continue it on the board via
+`post_message` (`@<name>`) without switching its model (`action: "model"`) or killing it.
 
 Do not change candidate order or settings, wait for a busy child, or interrupt one to make reuse
 possible. Resolve or report an unresolved prior dispatch for this outcome rather than replacing it,
@@ -107,8 +108,7 @@ verification, and risks. Tell every child not to spawn agents unless the user ex
 nested delegation. Give concurrent writers separate ownership and require them to preserve other
 edits.
 
-Immediately before the actual native or external call, write this announcement as visible text in
-the same message as the call, never only in reasoning:
+For each dispatched outcome, write this announcement as visible text, never only in reasoning:
 
 ```text
 software.default → Implement native routing
@@ -123,14 +123,26 @@ its host, as in `claude opus: high`, and an inherited candidate uses `inherit` i
 `model: effort`. List skills by name, or `none`. When the call has a title field the host
 displays, such as the `description` of Claude Code's Agent tool, also set it to the label
 followed by the model and effort (or `inherit` in place of them when inherited). Do not print
-the announcement block for skipped candidates.
+the announcement block for skipped candidates; briefly note any skipped-candidate reasons or
+**unverified** acceptance alongside the announcement.
 
-Launch or continue once with the child message and mapped settings. A returned execution handle
-means `started`, an explicit rejection `rejected`, and an indeterminate result `ambiguous`. Report
-failures with the requested candidate and diagnostic. Rejection, exception, ambiguity, or timeout
-must not trigger automatic retry, fresh replacement, or rerouting.
+Launch or continue once with the child message and mapped settings:
 
-After dispatch, state the child-owned outcome and root-owned remainder before other work. Track the
-execution handle, receive completion or failure for this execution rather than an earlier task on
-the same child, and verify the result against the task. A started handle does not establish which
-settings actually ran; keep requested model and effort separate from observed settings.
+- If the call blocks until the child finishes, write only the announcement block in the same
+  message immediately before the call, then state the child-owned outcome and root-owned remainder
+  after it returns before other work. If a combined text-and-tool response ends without running the
+  call, issue the call without visible text and write the announcement in the next visible reply.
+- If the call returns an execution handle while the child runs asynchronously, issue the dispatch
+  (and any other immediate non-waiting tool calls) without visible text first, then write the
+  announcement block—and, once started, the child-owned outcome and root-owned remainder—in the
+  next visible message before any blocking wait. When ending a visible reply already waits on the
+  child, end that reply directly rather than calling a wait tool that suppresses visible output;
+  use silent wait tools only when no announcement or user reply is pending.
+
+A returned execution handle means `started`, an explicit rejection `rejected`, and an indeterminate
+result `ambiguous`. Report failures with the requested candidate and diagnostic. Rejection,
+exception, ambiguity, or timeout must not trigger automatic retry, fresh replacement, or rerouting.
+
+Track the execution handle, receive completion or failure for this execution rather than an earlier
+task on the same child, and verify the result against the task. A started handle does not establish
+which settings actually ran; keep requested model and effort separate from observed settings.
