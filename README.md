@@ -9,19 +9,18 @@ What you get:
 
 - Routing by task type and difficulty. A quick test run and a risky refactor do not have to go to
   the same model.
-- Profiles instead of prompts. Plain TSV files, per user or per repository, that you can review and
-  share.
+- Profiles instead of prompts. Plain TSV files, per user, repository or workflow, that you can
+  review and share. The same tables work across supported hosts, and another host is a few more
+  rows.
+- An optional directive. Tell the main agent what to keep for itself instead of delegating, such as
+  "keep quick tasks, and tasks that depend on this conversation, at root".
+- Subagent reuse. A follow-up task goes back to the idle subagent that already has the context
+  instead of starting a new one. You can turn this off.
 - Fallbacks. A band can list several models in order of preference, skipping models that are
   unavailable or out of quota when the host reports it, and the main agent is always the last
   resort.
-- One profile for every host. The same tables work across supported hosts, and another host is a
-  few more rows.
 - Cross-vendor callouts. If you turn them on, a session can hand work to another host's models
   through a CLI or runner you already have installed.
-- Subagent reuse. A follow-up task goes back to the idle subagent that already has the context
-  instead of starting a new one. You can turn this off.
-- An optional directive, such as "keep quick tasks, and tasks that depend on this conversation, at
-  root", for work the main agent should not bother delegating.
 - No silent decisions. For each delegation the agent prints what it picked and why:
 
   ```text
