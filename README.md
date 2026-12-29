@@ -18,7 +18,8 @@ What you get:
   resort.
 - One profile for every host. The same tables work across supported hosts, and another host is a
   few more rows.
-- Cross-vendor callouts. If you turn them on, a session can hand work to another host's models.
+- Cross-vendor callouts. If you turn them on, a session can hand work to another host's models
+  through a CLI or runner you already have installed.
 - Subagent reuse. A follow-up task goes back to the idle subagent that already has the context
   instead of starting a new one. You can turn this off.
 - An optional directive, such as "keep quick tasks, and tasks that depend on this conversation, at
@@ -132,7 +133,7 @@ files.
 | key | value |
 |---|---|
 | directive | A sentence telling the main agent which work to keep for itself, or `-` for none. Ignored when you ask for delegation explicitly. |
-| callouts | Other host names whose models this session may hand work to, comma-separated without spaces, or `-` for none. |
+| callouts | Other host names whose models this session may hand work to (through a CLI or runner you already have installed), comma-separated without spaces, or `-` for none. |
 | reuse_agents | `on` (the bundled setting) lets a follow-up task go back to an idle subagent that already has the context. `off` starts a new subagent each time. |
 
 ```tsv
