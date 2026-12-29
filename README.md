@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="images/delegation_flow.png" alt="Polyagent Multi-Model Orchestration" />
-</p>
+https://github.com/user-attachments/assets/f4a83425-429f-45c0-9128-8b976fe023a6
 
 Polyagent decides which model does each piece of work in a coding agent session. Instead of
 explaining it in a prompt, you write a profile: a few small tables that say which model and effort
@@ -34,6 +32,10 @@ What you get:
   ```
 
 Polyagent is a plain skill. It runs wherever your host runs, from the terminal or the desktop app.
+
+<p align="center">
+  <img src="images/delegation_flow.png" alt="Polyagent Multi-Model Orchestration" />
+</p>
 
 ## Usage
 
