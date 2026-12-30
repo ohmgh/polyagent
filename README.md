@@ -239,8 +239,10 @@ model. The bundled profiles name no callouts, so they stay within one host until
 a host only permits the callout. Polyagent does not install or sign in to the other tool, so you
 need a working CLI or runner for it from your session.
 
-Once a subagent has been started, Polyagent does not retry or reroute on its own if it fails. The
-main agent tells you what happened and you decide what to do next.
+Once a subagent has been started, Polyagent never reroutes or launches a fresh replacement on its
+own if it fails. On a transient mid-run error, it resumes the same idle child in place once and
+notes what happened; for any other failure, or if the resume fails, the main agent reports the
+diagnostic and you decide what to do next.
 
 ## Building
 

@@ -140,8 +140,13 @@ Launch or continue once with the child message and mapped settings:
   use silent wait tools only when no announcement or user reply is pending.
 
 A returned execution handle means `started`, an explicit rejection `rejected`, and an indeterminate
-result `ambiguous`. Report failures with the requested candidate and diagnostic. Rejection,
-exception, ambiguity, or timeout must not trigger automatic retry, fresh replacement, or rerouting.
+result `ambiguous`. Never automatically reroute, launch a fresh replacement, or retry a rejection,
+ambiguity, timeout, or non-transient failure (such as auth, quota, capability, or refusal). If a
+`started` child stops mid-run on a transient host, network, or backend error, host state confirms
+it is idle or stopped, and the host can continue it in place without changing host, model, or
+effort, resume that same child once (regardless of `reuse_agents`) and note the error and resume
+visibly; if it fails again, stop. Report any unrecovered failure with the requested candidate and
+diagnostic.
 
 Track the execution handle, receive completion or failure for this execution rather than an earlier
 task on the same child, and verify the result against the task. A started handle does not establish
