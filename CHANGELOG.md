@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2
+
+- fix: resume started subagent once on transient mid-run error
+
 ## 1.3.1
 
 - fix: tighten post-compaction reread, root fallback, and single-writer rules
