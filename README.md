@@ -240,9 +240,10 @@ a host only permits the callout. Polyagent does not install or sign in to the ot
 need a working CLI or runner for it from your session.
 
 Once a subagent has been started, Polyagent never reroutes or launches a fresh replacement on its
-own if it fails. On a transient mid-run error, it resumes the same idle child in place once and
-notes what happened; for any other failure, or if the resume fails, the main agent reports the
-diagnostic and you decide what to do next.
+own if it fails. On a transient mid-run error, it resumes the same idle child in place with short
+escalating backoff (up to 3 consecutive attempts, resetting after progress) and notes each retry;
+for any other failure, or after 3 consecutive failures, the main agent reports the diagnostic and
+you decide what to do next.
 
 ## Building
 
