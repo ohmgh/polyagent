@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.3
+
+- fix: allow up to 3 backed-off in-place resumes on transient errors
+
 ## 1.3.2
 
 - fix: resume started subagent once on transient mid-run error
