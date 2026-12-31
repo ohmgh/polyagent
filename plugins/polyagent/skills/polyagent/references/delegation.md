@@ -144,8 +144,10 @@ result `ambiguous`. Never automatically reroute, launch a fresh replacement, or 
 ambiguity, timeout, or non-transient failure (such as auth, quota, capability, or refusal). If a
 `started` child stops mid-run on a transient host, network, or backend error, host state confirms
 it is idle or stopped, and the host can continue it in place without changing host, model, or
-effort, resume that same child once (regardless of `reuse_agents`) and note the error and resume
-visibly; if it fails again, stop. Report any unrecovered failure with the requested candidate and
+effort, resume that same child (regardless of `reuse_agents`) up to 3 consecutive times with short
+escalating backoff (using the host's non-blocking timer when available, e.g. 15s, 30s, 60s), noting
+the error and attempt (`1/3`–`3/3`) visibly; reset the count after observable progress, and stop
+after 3 consecutive failures. Report any unrecovered failure with the requested candidate and
 diagnostic.
 
 Track the execution handle, receive completion or failure for this execution rather than an earlier
