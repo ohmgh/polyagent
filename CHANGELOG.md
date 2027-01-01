@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0
+
+- feat: support inline host-prefixed callout models in routes.tsv
+
 ## 1.3.3
 
 - fix: allow up to 3 backed-off in-place resumes on transient errors
