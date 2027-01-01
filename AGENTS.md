@@ -8,8 +8,8 @@
 - Keep table shapes explicit and checked by `scripts/profiles.py`. The host harness owns model
   capability acceptance.
 - Keep one profile format for all hosts. `routes.tsv` is keyed by host, rows with the same host,
-  route and difficulty are an ordered fallback list, and hosts with a closed model set filter their
-  own rows through the subagent tool's advertised models.
+  route and difficulty are an ordered fallback list, and hosts with a closed model set filter only
+  their native (unprefixed) rows through the subagent tool's advertised models.
 - Bundled profiles live in the skill and are never copied into user configuration. Never read or
   modify the previous Polyagent installation.
 - Write concise, plain documentation. Add a document only when users need it.

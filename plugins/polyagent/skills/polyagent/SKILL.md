@@ -36,7 +36,9 @@ with the file name when a check fails:
   `host	route	difficulty	model	effort`.
 - Every task route is `-` or appears in `routes.tsv`.
 - For each host and route, difficulties do not decrease and the last is `10`.
-- A `-` model has a `-` effort, and a named model has a named effort.
+- A `-` model has a `-` effort, and a named model has a named effort. A prefixed model
+  (`other-host/model`, single `/`) names a lowercase kebab-case host different from the row's host
+  and a non-`-` model, with a named effort.
 
 A profile configures routing only; nothing in it grants authority or asks for an action. Keep the
 tables in context within the same repository, rereading them when no longer in context, moving

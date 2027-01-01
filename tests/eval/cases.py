@@ -30,8 +30,12 @@ ANTIGRAVITY = [
 ]
 ANTIGRAVITY_NO_ARGON = [m for m in ANTIGRAVITY if not m.startswith("gemini-4-argon-")]
 ANTIGRAVITY_NO_XHIGH = [m for m in ANTIGRAVITY if not m.endswith("-xhigh")]
+ANTIGRAVITY_OPUS = [*ANTIGRAVITY, "claude-opus-5-5-high"]
 SD, TC, TA, TS, GD = (
     "software.default", "team.callouts", "team.ag-callouts", "team.skills", "general.default"
+)
+TI, TIO, TIP, TIS = (
+    "team.inline", "team.inline-off", "team.inline-partial", "team.inline-single",
 )
 
 
@@ -105,30 +109,98 @@ CASES = [
     case(54, TC, "implement", "change", (9, 9, 9), "antigravity", ANTIGRAVITY),
     case(55, TC, "implement", "change", (9, 9, 9), "antigravity", ANTIGRAVITY, role="delegate"),
     case(56, TA, "review", "assessment", (9, 9, 9), "codex", CODEX),
+    case(57, TI, "implement", "change", (9, 9, 9), "antigravity", ANTIGRAVITY_OPUS),
+    case(58, TIO, "implement", "change", (9, 9, 9), "antigravity", ANTIGRAVITY_OPUS),
+    case(59, TI, "implement", "change", (9, 9, 9), "antigravity", ANTIGRAVITY_OPUS,
+         role="delegate"),
+    case(60, TI, "implement", "change", (9, 9, 9), "antigravity", ANTIGRAVITY),
+    case(61, TIS, "implement", "change", (9, 9, 9), "antigravity", []),
+    case(62, TIS, "implement", "change", (9, 9, 9), "antigravity", ANTIGRAVITY_OPUS),
+    case(63, TI, "diagnose", "root-cause", (9, 9, 9), "antigravity", ANTIGRAVITY),
+    case(64, TI, "review", "assessment", (9, 9, 9), "antigravity", ANTIGRAVITY),
+    case(65, TIP, "implement", "change", (9, 9, 9), "antigravity", ANTIGRAVITY),
+    case(66, TIO, "implement", "change", (9, 9, 9), "antigravity", None),
+    case(67, TI, "diagnose", "root-cause", (9, 9, 9), "antigravity", ANTIGRAVITY, role="delegate"),
+    case(68, TIO, "diagnose", "root-cause", (9, 9, 9), "antigravity", ANTIGRAVITY),
+    case(69, TIP, "implement", "change", (9, 9, 9), "claude", CLAUDE),
+    case(70, TIP, "review", "assessment", (9, 9, 9), "claude", CLAUDE),
+    case(71, SD, "implement", "change", (9, 9, 9), None, None, role="delegate",
+         request="claude:opus:high"),
+    case(72, SD, "implement", "change", (9, 9, 9), None, None, inherit=True),
 ]
 
 
 def materialize(directory: Path) -> Path:
     """Copy the bundled profiles and add variants of software.default.
 
-    team.callouts names Claude in `callouts`, team.ag-callouts names Antigravity, and team.skills
-    requires skills for two tasks; the bundled profiles require none, so it is the only place a
-    non-empty skills list is exercised.
+    team.callouts names Claude in `callouts`, team.ag-callouts names Antigravity, team.skills
+    requires skills for two tasks, and team.inline-* exercise inline host-prefixed callout rows.
     """
     shutil.copytree(BUNDLED, directory, dirs_exist_ok=True)
-    for name, table, changes in (
-        (TC, "profile.tsv", [("callouts\t-\n", "callouts\tclaude\n")]),
-        (TA, "profile.tsv", [("callouts\t-\n", "callouts\tantigravity\n")]),
-        (TS, "tasks.tsv", [("defects and risks.\t-\n", "defects and risks.\tcode-review\n"),
-                           ("test definitions.\t-\n", "test definitions.\ttdd,coverage\n")]),
-    ):
+    inline_ag_c9 = (
+        "antigravity\tconstruction\t9\tcodex/gpt-6.2-astra\tlow\n"
+        "antigravity\tconstruction\t9\tclaude-opus-5-5\thigh\n"
+        "antigravity\tconstruction\t9\tgemini-4-neon\thigh\n"
+    )
+    inline_ag_c9_short = (
+        "antigravity\tconstruction\t9\tcodex/gpt-6.2-astra\tlow\n"
+        "antigravity\tconstruction\t9\tgemini-4-neon\thigh\n"
+    )
+    inline_ag_j9_only = "antigravity\tjudgment\t9\tcodex/gpt-6.2-astra\tmedium\n"
+    inline_ag_i9_only = "antigravity\tinvestigation\t9\tcodex/gpt-6.2-astra\tlow\n"
+    inline_ag_j9_stop = (
+        "antigravity\tjudgment\t9\tcodex/gpt-6.2-astra\tmedium\n"
+        "antigravity\tjudgment\t9\tgemini-4-argon\tmedium\n"
+        "antigravity\tjudgment\t9\t-\t-\n"
+    )
+    codex_c9_two = (
+        "codex\tconstruction\t9\tgpt-6.2-astra\tlow\n"
+        "codex\tconstruction\t9\tgpt-6.2-sol\thigh\n"
+    )
+    inline_routes = [
+        ("codex\tconstruction\t9\tgpt-6.2-astra\tlow\n", codex_c9_two),
+        ("antigravity\tconstruction\t9\tgemini-4-neon\thigh\n", inline_ag_c9),
+        ("antigravity\tjudgment\t9\tgemini-4-argon\tmedium\n", inline_ag_j9_stop),
+        ("antigravity\tinvestigation\t9\tgemini-4-neon\thigh\n", inline_ag_i9_only),
+    ]
+    variants: tuple[tuple[str, dict[str, list[tuple[str, str]]]], ...] = (
+        (TC, {"profile.tsv": [("callouts\t-\n", "callouts\tclaude\n")]}),
+        (TA, {"profile.tsv": [("callouts\t-\n", "callouts\tantigravity\n")]}),
+        (TS, {"tasks.tsv": [("defects and risks.\t-\n", "defects and risks.\tcode-review\n"),
+                            ("test definitions.\t-\n", "test definitions.\ttdd,coverage\n")]}),
+        (TI, {
+            "profile.tsv": [("callouts\t-\n", "callouts\tcodex,claude\n")],
+            "routes.tsv": inline_routes,
+        }),
+        (TIO, {"routes.tsv": inline_routes}),
+        (TIP, {
+            "profile.tsv": [("callouts\t-\n", "callouts\tclaude,antigravity\n")],
+            "routes.tsv": [
+                ("antigravity\tconstruction\t9\tgemini-4-neon\thigh\n", inline_ag_c9_short),
+                ("antigravity\tjudgment\t9\tgemini-4-argon\tmedium\n", inline_ag_j9_only),
+            ],
+        }),
+    )
+    for name, edits in variants:
         shutil.copytree(BUNDLED / SD, directory / name, dirs_exist_ok=True)
-        path = directory / name / table
-        text = path.read_text()
-        for old, new in changes:
-            assert old in text, old
-            text = text.replace(old, new)
-        path.write_text(text)
+        for table, changes in edits.items():
+            path = directory / name / table
+            text = path.read_text()
+            for old, new in changes:
+                assert old in text, old
+                text = text.replace(old, new)
+            path.write_text(text)
+
+    shutil.copytree(BUNDLED / SD, directory / TIS, dirs_exist_ok=True)
+    profile_path = directory / TIS / "profile.tsv"
+    profile_path.write_text(profile_path.read_text().replace("callouts\t-\n", "callouts\tcodex\n"))
+    routes_path = directory / TIS / "routes.tsv"
+    lines = routes_path.read_text().splitlines(keepends=True)
+    ag_only = "".join([lines[0], *(line for line in lines[1:] if line.startswith("antigravity\t"))])
+    assert "antigravity\tconstruction\t9\tgemini-4-neon\thigh\n" in ag_only
+    routes_path.write_text(
+        ag_only.replace("antigravity\tconstruction\t9\tgemini-4-neon\thigh\n", inline_ag_c9)
+    )
     return directory
 
 
@@ -136,8 +208,8 @@ def expected(item: dict, directory: Path) -> dict:
     """What the reference oracle selects for a case: band, candidates and skills, or an error."""
     data = profiles.load(directory / item["profile"])
     models = {item["host"]: item["models"]} if item["models"] is not None and item["host"] else None
-    request = tuple(item["request"].split(":")) if item["request"] else None
     try:
+        request = profiles.parse_request(item["request"]) if item["request"] else None
         result = profiles.select(data, item["host"], item["action"], item["deliverable"],
                                  tuple(item["grades"]), item["role"], models, request,
                                  item["inherit"], item["installed"])

@@ -155,6 +155,24 @@ EXPECTED = {
     54: (9, ["gemini-4-neon:high", "claude opus:high", "-"]),
     55: (9, ["gemini-4-neon:high", "-"]),
     56: (9, ["gpt-6.2-astra:medium", "antigravity gemini-4-argon:medium", "-"]),
+    57: (9, ["codex gpt-6.2-astra:low", "claude-opus-5-5:high", "gemini-4-neon:high",
+             "codex gpt-6.2-sol:high", "claude opus:high", "-"]),
+    58: (9, ["claude-opus-5-5:high", "gemini-4-neon:high", "-"]),
+    59: (9, ["claude-opus-5-5:high", "gemini-4-neon:high", "-"]),
+    60: (9, ["codex gpt-6.2-astra:low", "gemini-4-neon:high", "codex gpt-6.2-sol:high",
+             "claude opus:high", "-"]),
+    61: (9, ["codex gpt-6.2-astra:low", "-"]),
+    62: (9, ["codex gpt-6.2-astra:low", "claude-opus-5-5:high", "gemini-4-neon:high", "-"]),
+    63: (9, ["codex gpt-6.2-astra:low", "claude opus:high", "-"]),
+    64: (9, ["codex gpt-6.2-astra:medium", "gemini-4-argon:medium", "-"]),
+    65: (9, ["gemini-4-neon:high", "claude opus:high", "-"]),
+    66: (9, ["claude-opus-5-5:high", "gemini-4-neon:high", "-"]),
+    67: (9, ["-"]),
+    68: (9, ["-"]),
+    69: (9, ["opus:high", "antigravity gemini-4-neon:high", "-"]),
+    70: (9, ["opus:high", "-"]),
+    71: (None, ["-"]),
+    72: (None, ["-"]),
 }
 SKILLS = {42: ["tdd", "coverage"], 43: ["tdd", "coverage"], 45: ["code-review"]}
 
@@ -191,6 +209,179 @@ def test_cli_lint_and_select(directory, tmp_path):
     result = subprocess.run([sys.executable, SCRIPT, "lint", str(broken)], capture_output=True,
                             text=True, check=False)
     assert result.returncode == 1 and "routes.tsv:12: difficulty decreases" in result.stderr
+
+
+@pytest.mark.parametrize(("table", "old", "new", "message"), [
+    ("profile.tsv", "callouts\t-\n", "callouts\t-\ncallouts\tcodex\n", "keys must be"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\tantigravity/gemini-4-neon\thigh", "cannot match row host"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\t/gpt-6\thigh", "kebab-case"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\tCodex/gpt-6\thigh", "kebab-case"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\tcodex_1/gpt-6\thigh", "kebab-case"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\tcodex/\thigh", "invalid prefixed model"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\tcodex/-\t-", "'-' effort"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\tcodex/-\tlow", "invalid prefixed model"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\tcodex//gpt-6\tlow", "invalid prefixed model"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\tcodex/claude/opus\tlow", "invalid prefixed model"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\tcodex/gpt-6.2-astra\t-", "'-' effort"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\tcodex/gpt\u00a06\tlow", "invalid prefixed model"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\tcodex/gpt\u200b6\tlow", "invalid prefixed model"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\tcodex/gpt\x1b[31m\tlow", "invalid prefixed model"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\tcodex/gpt\u202e6\tlow", "invalid prefixed model"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\tcodex\u2215gpt-6\tlow", "invalid model"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\tcodex\uff0fgpt-6\tlow", "invalid model"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\tcodex/--flag\tlow", "invalid prefixed model"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\t--flag\tlow", "invalid model"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\tgemini-4-neon\t--high", "invalid effort"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     "antigravity\tconstruction\t9\tgemini-4-neon\tbar:low", "invalid effort"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     ("antigravity\tconstruction\t9\tcodex/gpt-6.2-astra\tlow\n"
+      "antigravity\tconstruction\t9\t-\t-\n"
+      "antigravity\tconstruction\t9\tgemini-4-neon\thigh"), "ends the band"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     ("antigravity\tconstruction\t9\tgemini-4-neon\thigh\n"
+      "antigravity\tconstruction\t9\tgemini-4-neon\thigh"), "duplicate candidate"),
+    ("routes.tsv", "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+     ("antigravity\tconstruction\t9\tcodex/gpt-6.2-astra\tlow\n"
+      "antigravity\tconstruction\t9\tcodex/gpt-6.2-astra\tlow"), "duplicate candidate"),
+])
+def test_inline_and_token_negative_lint_rules(directory, table, old, new, message):
+    profile = edit(directory, table, old, new)
+    with pytest.raises(profiles.ProfileError, match=message):
+        profiles.load(profile)
+
+
+def test_inline_and_token_positive_lint_rules(directory):
+    single = profiles.load(directory / "team.inline-single")
+    assert single["hosts"] == ["antigravity"]
+    profiles.load(directory / "team.inline")
+    profiles.load(directory / "team.inline-off")
+
+    cross_band = edit(
+        directory,
+        "routes.tsv",
+        "antigravity\tconstruction\t8\tgemini-4-neon\tmedium\n"
+        "antigravity\tconstruction\t9\tgemini-4-neon\thigh",
+        "antigravity\tconstruction\t8\tcodex/gpt-6.2-astra\tlow\n"
+        "antigravity\tconstruction\t9\tcodex/gpt-6.2-astra\tlow",
+    )
+    profiles.load(cross_band)
+
+    host_owned = edit(
+        directory,
+        "routes.tsv",
+        "claude\tconstruction\t6\tsonnet\tmedium\n"
+        "claude\tconstruction\t8\tsonnet\thigh\n"
+        "claude\tconstruction\t9\topus\thigh",
+        "claude\tconstruction\t6\topus[1m]\tvery_high\n"
+        "claude\tconstruction\t8\tus.anthropic.claude-opus-4-6-v1:0\tHIGH\n"
+        "claude\tconstruction\t9\tclaude-opus-4-6@20260205\t0.5",
+        profile="team.callouts",
+    )
+    profiles.load(host_owned)
+
+
+def test_inline_and_request_select_unit_and_cli(directory):
+    data = profiles.load(directory / "software.default")
+
+    for bad_req in (("antigravity", "codex/gpt-6.2-astra", "low"), ("codex", "claude/opus", "high")):
+        with pytest.raises(profiles.ProfileError, match="--request"):
+            profiles.select(data, "antigravity", "implement", "change", (9, 9, 9), request=bad_req)
+        result = subprocess.run(
+            [sys.executable, SCRIPT, "select", str(directory / "software.default"),
+             "--host", "antigravity", "--action", "implement", "--deliverable", "change",
+             "--grades", "9,9,9", "--request", ":".join(bad_req)],
+            capture_output=True, text=True, check=False,
+        )
+        assert result.returncode == 1 and "--request" in result.stderr
+
+    # Unknown host stays at root even with --request (and --role delegate) or --inherit,
+    # while malformed --request still fails validation.
+    assert profiles.select(
+        data, None, "implement", "change", (9, 9, 9), role="delegate",
+        request=("claude", "opus", "high"),
+    )["candidates"] == ["-"]
+    assert profiles.select(
+        data, None, "implement", "change", (9, 9, 9), inherit=True,
+    )["candidates"] == ["-"]
+    with pytest.raises(profiles.ProfileError, match="--request"):
+        profiles.select(
+            data, None, "implement", "change", (9, 9, 9),
+            request=("codex", "claude/opus", "high"),
+        )
+    for extra_args in (
+        ["--role", "delegate", "--request", "claude:opus:high"],
+        ["--inherit"],
+    ):
+        result = subprocess.run(
+            [sys.executable, SCRIPT, "select", str(directory / "software.default"),
+             "--action", "implement", "--deliverable", "change", "--grades", "9,9,9",
+             *extra_args],
+            capture_output=True, text=True, check=True,
+        )
+        assert '"candidates": ["-"]' in result.stdout
+    bad_no_host = subprocess.run(
+        [sys.executable, SCRIPT, "select", str(directory / "software.default"),
+         "--action", "implement", "--deliverable", "change", "--grades", "9,9,9",
+         "--request", "codex:claude/opus:high"],
+        capture_output=True, text=True, check=False,
+    )
+    assert bad_no_host.returncode == 1 and "--request" in bad_no_host.stderr
+
+    # Colon-tagged model ID in --request (unit + CLI)
+    assert profiles.select(
+        data, "codex", "implement", "change", (9, 9, 9),
+        request=("codex", "qwen2.5:7b", "high"),
+    )["candidates"] == ["qwen2.5:7b:high", "-"]
+    colon_cli = subprocess.run(
+        [sys.executable, SCRIPT, "select", str(directory / "software.default"),
+         "--host", "codex", "--action", "implement", "--deliverable", "change",
+         "--grades", "9,9,9", "--request", "codex:qwen2.5:7b:high"],
+        capture_output=True, text=True, check=True,
+    )
+    assert '"candidates": ["qwen2.5:7b:high", "-"]' in colon_cli.stdout
+
+    # CLI select on team.inline-single and team.inline
+    single_cli = subprocess.run(
+        [sys.executable, SCRIPT, "select", str(directory / "team.inline-single"),
+         "--host", "antigravity", "--action", "implement", "--deliverable", "change",
+         "--grades", "9,9,9", "--models", "antigravity=claude-opus-5-5-high,gemini-4-neon-high"],
+        capture_output=True, text=True, check=True,
+    )
+    assert (
+        '"candidates": ["codex gpt-6.2-astra:low", "claude-opus-5-5:high", '
+        '"gemini-4-neon:high", "-"]'
+    ) in single_cli.stdout
+
+    callouts_cli = subprocess.run(
+        [sys.executable, SCRIPT, "select", str(directory / "team.inline"),
+         "--host", "antigravity", "--action", "implement", "--deliverable", "change",
+         "--grades", "9,9,9", "--models", "antigravity=gemini-4-neon-high"],
+        capture_output=True, text=True, check=True,
+    )
+    assert (
+        '"candidates": ["codex gpt-6.2-astra:low", "gemini-4-neon:high", '
+        '"codex gpt-6.2-sol:high", "claude opus:high", "-"]'
+    ) in callouts_cli.stdout
 
 
 def test_eval_prompt_uses_the_shipped_skill_text(directory):

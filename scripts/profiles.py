@@ -2,7 +2,7 @@
 """Lint Polyagent profiles and select routing candidates.
 
     profiles.py lint PROFILE_DIR...
-    profiles.py select PROFILE_DIR --host HOST --action A --deliverable D --grades R,C,A
+    profiles.py select PROFILE_DIR [--host HOST] --action A --deliverable D --grades R,C,A
                 [--role root|delegate] [--models HOST=m1,m2]... [--request HOST:MODEL:EFFORT]
                 [--inherit]
 
@@ -28,10 +28,44 @@ HEADERS = {
 PROFILE_KEYS = ["directive", "callouts", "reuse_agents"]
 NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 PROFILE_NAME = re.compile(r"^[a-z0-9]+([.-][a-z0-9]+)*$")
+TOKEN = re.compile(r"^[\x21-\x7e]+$")
 
 
 class ProfileError(Exception):
     pass
+
+
+def valid_token(value: str, forbidden: str = "") -> bool:
+    return (
+        bool(TOKEN.match(value))
+        and not value.startswith("-")
+        and all(ch not in value for ch in forbidden)
+    )
+
+
+def parse_request(value: str) -> tuple[str, str, str]:
+    req_host, sep1, rest = value.partition(":")
+    req_model, sep2, req_effort = rest.rpartition(":")
+    if not sep1 or not sep2:
+        raise ProfileError("--request takes HOST:MODEL:EFFORT")
+    return req_host, req_model, req_effort
+
+
+def parse_model(cell: str, host: str, where: str) -> tuple[str | None, str]:
+    if cell == "-":
+        return None, "-"
+    if "/" not in cell:
+        if not valid_token(cell):
+            raise ProfileError(f"{where}: invalid model {cell!r}")
+        return None, cell
+    target_host, _, target_model = cell.partition("/")
+    if not NAME.match(target_host):
+        raise ProfileError(f"{where}: prefixed host must be a kebab-case name")
+    if target_host == host:
+        raise ProfileError(f"{where}: prefixed host {target_host!r} cannot match row host")
+    if not valid_token(target_model, "/"):
+        raise ProfileError(f"{where}: invalid prefixed model {cell!r}")
+    return target_host, target_model
 
 
 def read_table(path: Path) -> list[list[str]]:
@@ -58,9 +92,10 @@ def load(directory: Path) -> dict:
     directory = Path(directory)
     if not PROFILE_NAME.match(directory.name):
         raise ProfileError(f"{directory}: profile names use lowercase letters, digits, '.' and '-'")
-    profile = {row[0]: row[1] for row in read_table(directory / "profile.tsv")}
-    if list(profile) != PROFILE_KEYS:
+    profile_rows = read_table(directory / "profile.tsv")
+    if [row[0] for row in profile_rows] != PROFILE_KEYS:
         raise ProfileError(f"{directory / 'profile.tsv'}: keys must be {', '.join(PROFILE_KEYS)}")
+    profile = {row[0]: row[1] for row in profile_rows}
     if profile["reuse_agents"] not in ("on", "off"):
         raise ProfileError(f"{directory / 'profile.tsv'}: reuse_agents must be on or off")
     callouts = [] if profile["callouts"] == "-" else profile["callouts"].split(",")
@@ -85,7 +120,7 @@ def load(directory: Path) -> dict:
             "skills": [] if skills == "-" else skills.split(","),
         }
 
-    routes: dict[tuple[str, str], list[tuple[int, str, str]]] = {}
+    routes: dict[tuple[str, str], list[tuple[int, str | None, str, str]]] = {}
     for number, (host, route, difficulty, model, effort) in enumerate(
         read_table(directory / "routes.tsv"), 2
     ):
@@ -94,15 +129,20 @@ def load(directory: Path) -> dict:
             raise ProfileError(f"{where}: host and route are kebab-case names")
         if not difficulty.isdigit() or not 1 <= int(difficulty) <= 10:
             raise ProfileError(f"{where}: difficulty is 1 to 10")
-        if (model == "-") != (effort == "-") or " " in model or " " in effort:
+        if (model == "-") != (effort == "-"):
             raise ProfileError(f"{where}: '-' model with '-' effort, or a model with an effort")
+        target_host, parsed_model = parse_model(model, host, where)
+        if effort != "-" and not valid_token(effort, ":"):
+            raise ProfileError(f"{where}: invalid effort {effort!r}")
         band = int(difficulty)
         rows = routes.setdefault((host, route), [])
         if rows and band < rows[-1][0]:
             raise ProfileError(f"{where}: difficulty decreases within {host} {route}")
-        if rows and rows[-1][0] == band and rows[-1][1] == "-":
+        if rows and rows[-1][0] == band and rows[-1][2] == "-":
             raise ProfileError(f"{where}: '-' ends the band for {host} {route} {band}")
-        rows.append((band, model, effort))
+        if any(entry == (band, target_host, parsed_model, effort) for entry in rows):
+            raise ProfileError(f"{where}: duplicate candidate in {host} {route} {band}")
+        rows.append((band, target_host, parsed_model, effort))
     for (host, route), rows in routes.items():
         if rows[-1][0] != 10:
             raise ProfileError(f"{directory / 'routes.tsv'}: {host} {route} must end at 10")
@@ -120,12 +160,18 @@ def load(directory: Path) -> dict:
             "tasks": tasks, "routes": routes, "hosts": hosts}
 
 
-def band(data: dict, host: str, route: str, difficulty: int) -> tuple[int, list]:
+def band(
+    data: dict, host: str, route: str, difficulty: int,
+) -> tuple[int, list[tuple[str | None, str, str]]]:
     rows = data["routes"].get((host, route))
     if rows is None:
         raise ProfileError(f"{data['name']}: no rows for {host} {route}")
-    chosen = next(bound for bound, _, _ in rows if bound >= difficulty)
-    return chosen, [(model, effort) for bound, model, effort in rows if bound == chosen]
+    chosen = next(bound for bound, _, _, _ in rows if bound >= difficulty)
+    return chosen, [
+        (target_host, model, effort)
+        for bound, target_host, model, effort in rows
+        if bound == chosen
+    ]
 
 
 def select(data: dict, host: str | None, action: str, deliverable: str, grades: tuple[int, int, int],
@@ -139,6 +185,14 @@ def select(data: dict, host: str | None, action: str, deliverable: str, grades: 
     """
     if any(not 1 <= grade <= 10 for grade in grades):
         raise ProfileError("grades are 1 to 10")
+    if request is not None:
+        req_host, req_model, req_effort = request
+        if (
+            not NAME.match(req_host)
+            or not valid_token(req_model, "/")
+            or not valid_token(req_effort, ":")
+        ):
+            raise ProfileError("--request takes HOST:MODEL:EFFORT with valid tokens")
     task = data["tasks"].get((action, deliverable))
     if task is None:
         raise ProfileError(f"{data['name']}: no task {action} {deliverable}")
@@ -149,34 +203,47 @@ def select(data: dict, host: str | None, action: str, deliverable: str, grades: 
     matched = {"route": task["route"], "skills": task["skills"]}
     if task["route"] == "-":
         return {**matched, "band": None, "candidates": ["-"]}
+    if host is None:
+        return {**matched, "band": None, "candidates": ["-"]}
     if inherit:
         return {**matched, "band": None, "candidates": ["inherit", "-"]}
     if request is not None:
         target_host, model, effort = request
-        if host is None or target_host == host:
+        if target_host == host:
             return {**matched, "band": None, "candidates": [f"{model}:{effort}", "-"]}
         if role != "root" or target_host not in data["callouts"]:
             raise ProfileError(f"{data['name']}: callouts does not name {target_host}")
         return {**matched, "band": None,
                 "candidates": [f"{target_host} {model}:{effort}", "-"]}
-    if host is None:
-        return {**matched, "band": None, "candidates": ["-"]}
     models = models or {}
     chosen, rows = band(data, host, task["route"], difficulty)
-    candidates = [
-        f"{model}:{effort}" for model, effort in rows
-        if model != "-" and (
+    candidates: list[str] = []
+    seen: set[str] = set()
+
+    def add(candidate: str) -> None:
+        if candidate not in seen:
+            seen.add(candidate)
+            candidates.append(candidate)
+
+    for target_host, model, effort in rows:
+        if model == "-":
+            break
+        if target_host is not None:
+            if role == "root" and target_host != host and target_host in data["callouts"]:
+                add(f"{target_host} {model}:{effort}")
+        elif (
             host not in models
             or model in models[host]
             or f"{model}-{effort}" in models[host]
-        )
-    ]
-    if rows[-1][0] != "-" and role == "root":
+        ):
+            add(f"{model}:{effort}")
+    if rows[-1][1] != "-" and role == "root":
         for other in data["callouts"]:
             if other != host and (other, task["route"]) in data["routes"]:
                 _, external = band(data, other, task["route"], difficulty)
-                candidates += [f"{other} {model}:{effort}" for model, effort in external
-                               if model != "-"]
+                for ext_host, model, effort in external:
+                    if ext_host is None and model != "-":
+                        add(f"{other} {model}:{effort}")
     return {**matched, "band": chosen, "candidates": candidates + ["-"]}
 
 
@@ -209,11 +276,9 @@ def main(argv: list[str]) -> int:
         for item in args.models:
             host, _, names = item.partition("=")
             models[host] = names.split(",") if names else []
-        request = tuple(args.request.split(":", 2)) if args.request else None
-        if request is not None and len(request) != 3:
-            raise ProfileError("--request takes HOST:MODEL:EFFORT")
+        request = parse_request(args.request) if args.request else None
         result = select(data, args.host, args.action, args.deliverable, grades,  # type: ignore[arg-type]
-                        args.role, models, request, args.inherit)  # type: ignore[arg-type]
+                        args.role, models, request, args.inherit)
         print(json.dumps(result))
         return 0
     except ProfileError as error:

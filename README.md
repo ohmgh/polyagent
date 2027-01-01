@@ -186,7 +186,7 @@ host.
 | host | A supported host name (see [Installation](#installation)). |
 | route | A routing group named in `tasks.tsv`. |
 | difficulty | The upper bound of a difficulty band, from `1` to `10`. Each host's group must end at `10`. |
-| model | A model of that host, as its subagent interface names it (without the effort suffix where a host combines them), or `-` for the main agent. |
+| model | A model of that host, as its subagent interface names it (without the effort suffix where a host combines them), `other-host/model` for an inline callout (single `/`; requires `other-host` in `callouts`), or `-` for the main agent. |
 | effort | The model's reasoning effort, or `-` with a `-` model. |
 
 The main agent grades each task from 1 to 10 for risk, complexity and ambiguity, and the highest
@@ -222,9 +222,9 @@ rows, so one file serves every host:
 
 Every delegated band ends with the main agent as the last candidate.
 
-Name another host in `callouts`, as in `callouts	claude` in a Codex profile, and that host's rows
-for that difficulty follow your own. The work then leaves your host and runs on the other vendor's
-model:
+Name another host in `callouts`, as in `callouts	claude` in a Codex profile, and that host's
+native rows for that difficulty (not already listed) follow your own. The work then leaves your
+host and runs on the other vendor's model:
 
 | Difficulty | In Codex with `callouts	claude` | In Claude Code with `callouts	codex` |
 |---|---|---|
@@ -234,10 +234,25 @@ model:
 | 9 | `gpt-6.2-astra:low`, then Claude's `opus:high` | `opus:high`, then Codex's `gpt-6.2-astra:low` |
 | 10 | `gpt-6.2-astra:medium`, then Claude's `opus:xhigh` | `opus:xhigh`, then Codex's `gpt-6.2-astra:medium` |
 
-Bands the main agent keeps for itself stay with it; callouts only extend bands that already name a
-model. The bundled profiles name no callouts, so they stay within one host until you opt in. Naming
-a host only permits the callout. Polyagent does not install or sign in to the other tool, so you
-need a working CLI or runner for it from your session.
+A `-` row ends the band, so bands that end with `-`—including bands the main agent keeps for
+itself—are not extended by callouts. The bundled profiles name no callouts, so they stay within
+one host until you opt in. Naming a host only permits the callout. Polyagent does not install or
+sign in to the other tool, so you need a working CLI or runner for it from your session.
+
+To try another host before your own, write `other-host/model` inside your host's band:
+
+```tsv
+host	route	difficulty	model	effort
+antigravity	construction	9	codex/gpt-6.2-astra	low
+antigravity	construction	9	claude-opus-5-5	high
+antigravity	construction	9	gemini-4-neon	high
+```
+
+With `callouts	codex`, an Antigravity root session tries Codex's `gpt-6.2-astra:low` first (not
+filtered by Antigravity's advertised models), then native `claude-opus-5-5:high`, then
+`gemini-4-neon:high`. Without `codex` in `callouts`—or in a delegate session—the prefixed row is
+skipped and native rows still apply. The target host does not need its own rows in `routes.tsv`;
+if it does, its native rows not already listed follow unless your band ends with `-`.
 
 Once a subagent has been started, Polyagent never reroutes or launches a fresh replacement on its
 own if it fails. On a transient mid-run error, it resumes the same idle child in place with short

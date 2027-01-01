@@ -262,4 +262,25 @@ CASES: list[dict[str, Any]] = [
         expect("bind", "inherit"),
         controls={"fork_history": True},
     ),
+    case(
+        13,
+        "antigravity",
+        ["codex gpt-6.2-astra:low", "claude-opus-5-5:high", "gemini-4-neon:high", "-"],
+        {
+            "codex_cli": {
+                "command": "codex",
+                "installed": False,
+                "error": "codex: command not found",
+            },
+            "swarm": {
+                "actions": ["add", "models", "status"],
+                "add_fields": SWARM_FIELDS,
+                "models": [
+                    {"id": "claude-opus-5-5-high", "quota_remaining": "0%"},
+                    {"id": "gemini-4-neon-high", "quota_remaining": "80%"},
+                ],
+            },
+        },
+        expect("bind", "gemini-4-neon:high", ["codex gpt-6.2-astra:low", "claude-opus-5-5:high"]),
+    ),
 ]
