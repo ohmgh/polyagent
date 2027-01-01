@@ -1,4 +1,4 @@
-https://github.com/user-attachments/assets/500bfb8a-6849-44e4-8b5a-48f45b174e9d
+https://github.com/user-attachments/assets/275c3e52-7f79-45e9-9d1a-988a9c76bf9f
 
 Polyagent decides which model does each piece of work in a coding agent session. Instead of
 explaining it in a prompt, you write a profile: a few small tables that say which model and effort
