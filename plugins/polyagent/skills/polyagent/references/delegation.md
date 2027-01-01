@@ -11,28 +11,34 @@ difficulty.
 The host is the harness running this session: `codex` in Codex, `claude` in Claude Code,
 `antigravity` in Antigravity. Read it and your role (`root`, or `delegate` when you are a subagent
 or swarm worker) from the active session, not from model names or environment variables. If the host
-cannot be determined, keep the outcome at root.
+cannot be determined, keep the outcome at root (even with a user-requested model or inheritance).
 
 Read the active native subagent tool's schema, description, or model-list action; in Antigravity,
 use `swarm` and its `models` action (`all: true`). When it advertises a model set, that set filters
-your host's rows, using the tool's identifiers to match either `model` or `model-effort`. This
-includes Codex's "Available model overrides" even when `model` is a string without an enum, Claude
-Code's Agent model values, and Antigravity's `swarm` model list. It says nothing about other hosts.
+only your host's native (unprefixed) rows, never inline external rows, using the tool's identifiers
+to match either `model` or `model-effort`. This includes Codex's "Available model overrides" even
+when `model` is a string without an enum, Claude Code's Agent model values, and Antigravity's
+`swarm` model list. It says nothing about other hosts.
 
 1. Look up the `routes.tsv` rows for your host and the task's route; stop and report if there are
-   none. Otherwise take the first band whose difficulty is at least the task's difficulty. Its rows,
-   in order, are the candidates. Drop a row whose model (or `model-effort`) an advertised set
-   lacks; without an advertised set, keep every row. A `-` row means the root and ends the list.
-2. If your role is `root`, your band has no `-` row, and `callouts` names other hosts, repeat
-   step 1 for each other named host with rows for the route and append its non-`-` rows as
-   external candidates tagged with that host.
-3. The root is the last candidate.
+   none. Otherwise take the first band whose difficulty is at least the task's difficulty and walk
+   its rows in order:
+   - A `-` row means the root and ends the band (stopping before step 2).
+   - A row with `other-host/model` (single `/`, lowercase kebab-case host different from yours) is
+     an inline external candidate. Keep it tagged with `other-host` and `model` (no `/`, as in step
+     2) only when your role is `root` and `callouts` names `other-host`, bypassing your host's
+     advertised model set; otherwise drop it, even without an advertised set.
+   - Any unprefixed non-`-` row is a native candidate. Drop it if an advertised set lacks both
+     `model` and `model-effort`; without an advertised set, keep every native row.
+2. If your role is `root`, your band has no `-` row, and `callouts` names other hosts, look up the
+   matching band for each other named host with rows for the route and append only its native
+   (unprefixed, non-`-`) rows not already listed, tagged with that host.
+3. The root (`-`) is always the last candidate (once).
 
-A model and effort the user requests replaces steps 1 and 2 with that single candidate, and the
-root still follows it. A request for another host's model requires the `root` role and that host in
-`callouts`; otherwise stop and report. Authorized inheritance of the native parent's model and
-effort is likewise a single candidate. Select again when the task, profile, or session context
-changes.
+With a known host, a model and effort the user requests—or authorized inheritance of the native
+parent's model and effort—replaces steps 1 and 2 with that single candidate, followed by the root.
+A request for another host's model requires the `root` role and that host in `callouts`; otherwise
+stop and report. Select again when the task, profile, or session context changes.
 
 ## 3. Bind a candidate
 
